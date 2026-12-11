@@ -16,14 +16,13 @@ import {
 } from "@cloudflare/kumo";
 import {
   ArrowRightIcon,
-  CloudIcon,
   GithubLogoIcon,
   InfoIcon,
   WarningCircleIcon,
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { api, errCode, errInstallUrl } from "@/lib/client/api";
 import { submitWithProgress } from "@/lib/client/submit";
 import { useAuth, type AuthState } from "@/lib/client/auth";
@@ -43,6 +42,7 @@ import {
   type CollisionRecord,
 } from "@/shared/dns";
 import type { DnsMxValue, DnsRecordGroup, DnsValue } from "@/shared/types/dns";
+import { CloudIcon } from "./CloudIcon";
 import { FlippingStatus } from "./FlippingStatus";
 import { ProviderIcon } from "./ProviderIcon";
 import { SuccessDialog } from "./SuccessDialog";
@@ -107,24 +107,28 @@ const CNAME_PRESETS: readonly {
   label: string;
   value: string;
   proxyByDefault: boolean;
+  disabled?: boolean;
 }[] = [
   {
     id: "coolify-a",
     label: "Coolify A",
     value: "a.selfhosted.hackclub.com.",
     proxyByDefault: true,
+    disabled: true,
   },
   {
     id: "coolify-limited-a",
     label: "Coolify limited A",
     value: "a.limited.selfhosted.hackclub.com.",
     proxyByDefault: true,
+    disabled: true,
   },
   {
     id: "coolify-b",
     label: "Coolify B",
     value: "b.selfhosted.hackclub.com.",
     proxyByDefault: true,
+    disabled: true,
   },
   {
     id: "orchard",
@@ -446,34 +450,42 @@ export function EditRecordDialog({
     }
   }, []);
 
-  // Reset and prime the form each time the dialog opens.
-  const onRefreshRef = useRef(onRefresh);
-  onRefreshRef.current = onRefresh;
+  // Reset and prime the form each time the dialog opens. Adjusting state during render
+  // (rather than in an effect) avoids committing a frame with the previous opening's state.
+  // Start false so a dialog that is open on first render (e.g. ?openAdd=1) is primed too.
+  const [wasShown, setWasShown] = useState(false);
+  if (show !== wasShown) {
+    setWasShown(show);
+    if (show) {
+      setError(null);
+      setSubmissionErrorCode(null);
+      setSubmissionInstallUrl(null);
+      setAppInstallNotice(null);
+      setAppAccess(null);
+      setStatusMessage(null);
+      setDeleteFromEdit(false);
+      setExtraTxtValues([]);
+
+      if (editing) {
+        setOriginal({ ...editing });
+        setForm(formFromRecord(editing));
+        setShowAdvanced(editing.ttl !== undefined);
+        setMode(initialMode);
+      } else {
+        setOriginal(null);
+        setShowAdvanced(false);
+        setMode("add");
+        setForm((f) => (f.contact.trim() ? f : { ...f, contact: loadContact() }));
+      }
+    }
+  }
+
+  const onRefreshEvent = useEffectEvent(() => onRefresh());
   useEffect(() => {
     if (!show) return;
-    setError(null);
-    setSubmissionErrorCode(null);
-    setSubmissionInstallUrl(null);
-    setAppInstallNotice(null);
-    setAppAccess(null);
-    setStatusMessage(null);
-    setDeleteFromEdit(false);
-    setExtraTxtValues([]);
-
-    if (editing) {
-      setOriginal({ ...editing });
-      setForm(formFromRecord(editing));
-      setShowAdvanced(editing.ttl !== undefined);
-      setMode(initialMode);
-    } else {
-      setOriginal(null);
-      setShowAdvanced(false);
-      setMode("add");
-      setForm((f) => (f.contact.trim() ? f : { ...f, contact: loadContact() }));
-    }
     // The record list can be minutes-to-hours stale by the time someone opens this
     // dialog; re-read it so an edit is matched against what upstream has right now.
-    onRefreshRef.current();
+    onRefreshEvent();
     let cancelled = false;
     refresh().then(
       (next) => {
@@ -548,6 +560,7 @@ export function EditRecordDialog({
   }
 
   function applyCnamePreset(preset: (typeof CNAME_PRESETS)[number]) {
+    if (preset.disabled) return;
     setForm((f) => ({
       ...f,
       type: "CNAME",
@@ -1198,8 +1211,11 @@ export function EditRecordDialog({
                               key={preset.id}
                               size="xs"
                               variant={isCnamePresetActive(preset.value) ? "primary" : "secondary"}
-                              title={preset.value}
+                              title={
+                                preset.disabled ? `${preset.value} (unavailable)` : preset.value
+                              }
                               aria-pressed={isCnamePresetActive(preset.value)}
+                              disabled={preset.disabled}
                               onClick={() => applyCnamePreset(preset)}
                             >
                               <ProviderIcon provider={preset.id} />
@@ -1235,11 +1251,10 @@ export function EditRecordDialog({
                           label={
                             <span className="inline-flex items-center gap-1.5">
                               <CloudIcon
-                                weight={form.proxied ? "fill" : "regular"}
                                 className={
                                   form.proxied
-                                    ? "size-4 text-kumo-brand"
-                                    : "size-4 text-kumo-subtle"
+                                    ? "h-4 w-auto text-[#F6821F]"
+                                    : "h-4 w-auto text-kumo-subtle"
                                 }
                               />
                               {form.proxied ? "Proxied" : "DNS only"}

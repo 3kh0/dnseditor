@@ -5,7 +5,6 @@ import {
   ArrowSquareOutIcon,
   CaretDownIcon,
   CaretRightIcon,
-  CloudIcon,
   DotsThreeIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -21,6 +20,7 @@ import {
   type CnameProvider,
 } from "@/shared/dns";
 import type { DnsMxValue, DnsRecordGroup, DnsValue } from "@/shared/types/dns";
+import { CloudIcon } from "./CloudIcon";
 import { HighlightedText } from "./HighlightedText";
 import { ProviderIcon } from "./ProviderIcon";
 
@@ -352,8 +352,10 @@ export function DnsRecordTable({
                     {showProxy(row) && (
                       <span className="ml-auto inline-flex items-center gap-1 text-xs text-kumo-subtle">
                         <CloudIcon
-                          weight={row.proxied ? "fill" : "regular"}
-                          className={cn("size-4", row.proxied && "text-kumo-brand")}
+                          className={cn(
+                            "h-4 w-auto",
+                            row.proxied ? "text-[#F6821F]" : "text-kumo-subtle",
+                          )}
                         />
                         {row.proxied ? "Proxied" : "DNS only"}
                       </span>
@@ -520,7 +522,7 @@ export function DnsRecordTable({
                           content="Proxied through Cloudflare"
                           render={
                             <span className="inline-flex" aria-label="Proxied through Cloudflare">
-                              <CloudIcon weight="fill" className="size-4 text-kumo-brand" />
+                              <CloudIcon className="h-4 w-auto text-[#F6821F]" />
                             </span>
                           }
                         />

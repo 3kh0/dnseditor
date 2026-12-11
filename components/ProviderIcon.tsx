@@ -1,5 +1,4 @@
 import { cn } from "@cloudflare/kumo";
-import { TriangleIcon } from "@phosphor-icons/react";
 import type { CnameProvider } from "@/shared/dns";
 
 export function OrchardIcon({ className }: { className?: string }) {
@@ -35,6 +34,20 @@ export function OrchardIcon({ className }: { className?: string }) {
   );
 }
 
+function VercelIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 115 100"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path fill="currentColor" fillRule="evenodd" d="M57.5 0 115 100H0z" clipRule="evenodd" />
+    </svg>
+  );
+}
+
 /** Small mark for a known CNAME target (Coolify, Orchard, Vercel). */
 export function ProviderIcon({
   provider,
@@ -44,9 +57,7 @@ export function ProviderIcon({
   className?: string;
 }) {
   if (provider === "vercel") {
-    return (
-      <TriangleIcon weight="fill" className={cn("size-3.5 shrink-0", className)} aria-hidden />
-    );
+    return <VercelIcon className={cn("size-3.5 shrink-0", className)} />;
   }
   if (provider === "orchard") return <OrchardIcon className={className} />;
   return (
